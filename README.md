@@ -4,11 +4,15 @@
 
 ## 遊び方
 
+https://kenji-aaa.github.io/taketa-drive/ を開き、出発地を選びます。`main` にプッシュすると、数分でこのページにも反映されます。
+
+手元で試すとき:
+
 ```
 python -m http.server 8000
 ```
 
-ブラウザで http://localhost:8000/ を開き、出発地を選びます。`index.html` を直接開くだけでは動きません。3D表示の部品（three.js）と書体を読みこむため、ネット接続が必要です。
+ブラウザで http://localhost:8000/ を開きます。`index.html` を直接開くだけでは動きません。3D表示の部品（three.js）と書体を読みこむため、ネット接続が必要です。
 
 - PC: ↑ アクセル、↓ ブレーキ・バック、← → ハンドル、スペース サイドブレーキ、C 視点、T 時刻、M 地図、R 道路に戻す、N 音
 - スマホ: 画面のハンドルとペダル
@@ -25,9 +29,9 @@ python -m http.server 8000
 ## 素材の出典
 
 - 道路・鉄道（竹田の中心部）: © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)（ODbL）
-- 玉来〜荻の道路・鉄道、全域の標高・写真・建物・道路縁: [国土地理院の地理院タイル](https://maps.gsi.go.jp/development/ichiran.html)を加工して作成
+- 玉来〜荻の道路・鉄道、全域の標高・写真・建物・道路縁: 出典 国土地理院ウェブサイト（https://maps.gsi.go.jp/development/ichiran.html ）。地理院タイルを加工して作成したもので、国土地理院が作成したものではありません
 - 路面・壁・空・植物の素材: [Poly Haven](https://polyhaven.com/)（CC0）
 
 建物の高さと外観、店の看板の色と形、樹木、電柱の位置は推定です。
 
-リポジトリやページを一般に公開する前に、国土地理院の利用手続きが要るかを確認してください。
+`data/` の地図データを別の作品や配布物に使うときは、国土地理院の利用手続きが要る場合があります。https://www.gsi.go.jp/LAW/2930-index.html で確認してください。
