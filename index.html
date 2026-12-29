@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><title>竹田ドライブ</title>
+<meta name="claude:search" content="A real-scale 3D driving simulator of Taketa, Oita, Japan, from the castle town through Tamarai to Ogi. You pick a starting point and drive a small kei car through the castle town, tunnels, bridges and hills, built from real elevation, aerial photo, road and building data. Full-screen game view with blue Japanese road-sign panels, minimap, day and night. 運転シミュレーター, ドライブゲーム.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap">
+<style>
+:root{color-scheme:light;--blue:#17479e;--deep:#0f3277;--red:#c8321e;--ink:#16233c;--t:env(safe-area-inset-top,0px);--b:env(safe-area-inset-bottom,0px);--l:env(safe-area-inset-left,0px);--r:env(safe-area-inset-right,0px)}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{height:100%}body{margin:0;overflow:hidden;background:#9fbdd6;color:#fff;font:500 16px/1.5 "Zen Maru Gothic","Hiragino Maru Gothic ProN","Yu Gothic",sans-serif;-webkit-user-select:none;user-select:none;overscroll-behavior:none}
+#gl{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:0}
+button{font:inherit;color:inherit;border:0;cursor:pointer}:focus-visible{outline:3px solid #ffd34d;outline-offset:2px}
+.sign{background:var(--blue);border-radius:16px;box-shadow:inset 0 0 0 3px var(--blue),inset 0 0 0 5px #fff,0 6px 24px #0a1a3a55}
+#load,#start{position:fixed;inset:0;display:grid;padding:calc(20px + var(--t)) calc(20px + var(--r)) calc(20px + var(--b)) calc(20px + var(--l));overflow:auto}
+#load{place-content:center;justify-items:center;background:var(--blue);gap:14px;text-align:center}
+#load h1{margin:0;font-weight:900;font-size:44px;line-height:1.1}#load p{margin:0}
+.track{width:min(320px,70vw);height:10px;border-radius:9px;background:#ffffff33;overflow:hidden}#bar{height:100%;width:0;background:#fff;border-radius:9px}
+#start{align-items:center;justify-items:start}
+#panel{width:min(440px,100%);padding:26px 26px 22px}
+#panel h1{margin:0;font-weight:900;font-size:clamp(34px,7vw,46px);line-height:1.08}
+#panel>p{margin:8px 0 14px;font-size:16px}
+#list{display:grid;border-top:2px solid #fff}
+#list button{display:grid;grid-template-columns:1fr auto;align-items:center;gap:0 12px;text-align:left;background:none;padding:6px 6px 6px 4px;border-bottom:1px solid #ffffff59;min-height:50px}
+#list button::after{content:"";grid-area:1/2/3/3;width:22px;height:22px;background:#fff;clip-path:polygon(0 38%,52% 38%,52% 8%,100% 50%,52% 92%,52% 62%,0 62%);transition:transform .15s}
+#list button:hover{background:var(--deep)}#list button:hover::after{transform:translateX(4px)}
+#list b{font-size:20px;line-height:1.25}#list span{grid-column:1;font-size:14px;opacity:.88}
+#panel small{display:block;margin-top:12px;font-size:13px;line-height:1.55;opacity:.9}#panel small a{color:#fff}
+#hud{pointer-events:none;position:fixed;inset:0}#hud>*{position:absolute}#hud button,#mini{pointer-events:auto}
+#plate{left:calc(16px + var(--l));top:calc(16px + var(--t));display:flex;align-items:center;gap:12px;padding:12px 20px 12px 16px;max-width:min(430px,60vw)}
+#shield{width:56px;flex:none}#shield svg{display:block;width:100%}#shield text{fill:#fff;font-weight:700;text-anchor:middle}
+#road{font-weight:700;font-size:21px;line-height:1.2}#sub{font-size:14px;opacity:.92}
+#btns{right:calc(16px + var(--r));top:calc(16px + var(--t));display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:46vw}
+#btns button{background:#fffffff0;color:var(--ink);border-radius:12px;min-height:44px;padding:4px 13px;font-size:13px;line-height:1.2;box-shadow:0 2px 10px #0a1a3a44;display:grid;align-content:center;justify-items:center}#btns button:hover{background:#fff}#btns b{font-size:15px;color:var(--blue);white-space:nowrap}
+#mini{left:calc(16px + var(--l));bottom:calc(16px + var(--b));width:210px;height:210px;border-radius:19px;box-shadow:0 0 0 3px #fff,0 6px 24px #0a1a3a66;cursor:pointer}
+#meter{right:calc(16px + var(--r));bottom:calc(16px + var(--b));color:#fff;text-align:right;text-shadow:0 1px 3px #000a,0 0 16px #0008}
+#meter div{display:flex;align-items:baseline;justify-content:flex-end;gap:8px}#kmh{font-size:84px;font-weight:900;line-height:.9;font-variant-numeric:tabular-nums}#gear{font-weight:900;font-size:22px;background:#fff;color:var(--ink);border-radius:8px;padding:0 9px;text-shadow:none;align-self:center}#gear.r{background:var(--red);color:#fff}
+#meter p{margin:6px 0 0;font-size:15px;font-weight:700;display:flex;gap:14px;justify-content:flex-end}
+#note{left:50%;top:calc(104px + var(--t));transform:translateX(-50%);background:#fffffff2;color:var(--ink);padding:9px 18px;border-radius:12px;font-weight:700;opacity:0;transition:opacity .25s;max-width:calc(100vw - 32px);text-align:center}#note.on{opacity:1}
+.tp{display:none}
+.touch .tp{display:grid;pointer-events:auto;touch-action:none;place-items:center;background:#0f245266;box-shadow:inset 0 0 0 2px #ffffffa6;border-radius:22px;font-weight:700}
+#wheel{left:calc(14px + var(--l));bottom:calc(16px + var(--b));width:min(44vw,240px);height:112px}#knob{width:78px;height:78px;border:9px solid #fff;border-radius:50%;position:relative}#knob::before{content:"";position:absolute;left:0;right:0;top:50%;height:9px;margin-top:-4px;background:#fff}
+#gas{right:calc(14px + var(--r));bottom:calc(16px + var(--b));width:88px;height:128px}#brk{right:calc(112px + var(--r));bottom:calc(16px + var(--b));width:88px;height:92px}.touch #gas.on,.touch #brk.on{background:var(--blue)}
+.touch #mini{bottom:auto;left:calc(16px + var(--l));top:calc(98px + var(--t));width:118px;height:118px}
+.touch #meter{bottom:calc(156px + var(--b))}.touch #kmh{font-size:60px}
+#map{position:fixed;inset:0;background:#0b1a38cc;display:grid;place-items:center;padding:calc(12px + var(--t)) 12px calc(12px + var(--b))}
+#map section{display:grid;gap:10px;width:min(calc(100vh - 170px),94vw,900px)}#map header{display:flex;gap:14px;align-items:center;justify-content:space-between;font-weight:700}#map label{display:flex;gap:8px;align-items:center;font-size:15px;min-height:44px}#map input{width:20px;height:20px;accent-color:#ffd34d}
+#big{width:100%;aspect-ratio:1;border-radius:14px;box-shadow:0 0 0 3px #fff;cursor:crosshair;display:block}#map.all section{width:min(calc((100vh - 170px)*1.569),96vw,1400px)}#map.all #big{aspect-ratio:2300/1466}#map p{margin:0;font-size:15px}#tabs{display:flex;gap:6px}#tabs button{background:#ffffff2e;border-radius:12px;min-height:44px;padding:0 16px;font-weight:700}#tabs button[aria-pressed=true]{background:var(--blue);box-shadow:inset 0 0 0 2px #fff}
+#swap{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);padding:22px 30px;display:grid;gap:12px;justify-items:center;font-size:24px}#swbar{height:100%;width:0;background:#fff;border-radius:9px}
+#close{flex:none;white-space:nowrap;background:#fff;color:var(--blue);border-radius:12px;min-height:44px;padding:0 20px;font-weight:700}
+@media(max-width:700px){#plate{padding:10px 16px 10px 12px;max-width:calc(100vw - 32px)}#road{font-size:17px}#shield{width:44px}#btns{top:auto;bottom:calc(236px + var(--b));right:calc(14px + var(--r));flex-direction:column;max-width:none;top:calc(98px + var(--t));bottom:auto}#note{top:calc(230px + var(--t));font-size:14px}#start{align-items:end}#panel{padding:20px 20px 16px}#list button{min-height:48px;padding-block:6px}#list b{font-size:18px}}
+@media(max-height:520px){#plate{padding:8px 16px 8px 12px}#start{align-items:start}.touch #meter{bottom:calc(16px + var(--b));right:calc(216px + var(--r))}#kmh{font-size:52px!important}#list{grid-template-columns:1fr 1fr;column-gap:16px}#panel{width:min(640px,100%)}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js"}}</script>
+</head><body>
+<canvas id="gl" tabindex="0" aria-label="運転画面"></canvas>
+<div id="load"><h1>竹田ドライブ</h1><p id="msg">町のデータを読み込んでいます</p><div class="track"><div id="bar"></div></div><p id="pct">0%</p></div>
+<main id="start" hidden><div id="panel" class="sign"><h1>竹田ドライブ</h1><p>大分県竹田市の城下町から玉来、荻まで、原寸大で走れます。出発地を選んでください。</p><div id="list"></div>
+<small>道路・鉄道 © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>（ODbL、竹田の中心部）。玉来〜荻の道路・鉄道、全域の標高・写真・建物・道路縁は<a href="https://maps.gsi.go.jp/development/ichiran.html">国土地理院の地理院タイル</a>を加工して作成。建物の高さと外観、店の看板の色と形、樹木、電柱の位置は推定です。路面・壁・空・植物の素材は<a href="https://polyhaven.com/" target="_blank" rel="noopener">Poly Haven</a>（CC0）。</small></div></main>
+<div id="hud" hidden>
+<div id="plate" class="sign"><div id="shield"></div><div><div id="road"></div><div id="sub"></div></div></div>
+<div id="btns"><button id="b-view">視点<b></b></button><button id="b-time">時刻<b></b></button><button id="b-map">地図<b>開く</b></button><button id="b-snd">音<b></b></button><button id="b-back">道路に<b>戻す</b></button></div>
+<canvas id="mini" width="420" height="420" aria-label="周辺地図。押すと全体地図"></canvas>
+<div id="meter"><div><span id="gear">D</span><span id="kmh">0</span><span>km/h</span></div><p><span id="grade"></span><span id="alt"></span><span id="odo"></span></p></div>
+<div id="note" role="status"></div>
+<div id="wheel" class="tp" aria-label="ハンドル"><div id="knob"></div></div><div id="brk" class="tp">ブレーキ</div><div id="gas" class="tp">アクセル</div>
+</div>
+<div id="swap" class="sign" role="status" hidden><b id="swmsg"></b><div class="track"><div id="swbar"></div></div></div>
+<div id="map" hidden><section><header><div id="tabs"><button id="t-near" aria-pressed="true">付近</button><button id="t-all" aria-pressed="false">竹田〜荻</button></div><button id="close">閉じる</button></header><canvas id="big" width="1500" height="1500"></canvas><label><input type="checkbox" id="lab">町の中に地名の標識を出す</label><label><input type="checkbox" id="fine"> 高画質（陰影とにじみ）</label><p>地図を押すと、そこの道路へ移動します。</p></section></div>
+<script type="module" src="js/main.js"></script>
+</body></html>
