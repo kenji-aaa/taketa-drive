@@ -7,12 +7,14 @@ import { Terrain } from './terrain.js';
 import { Roads } from './roads.js';
 import { Town, detailTexture, canvas } from './town.js';
 import { Car, carModel } from './car.js';
+import { COURSE } from './course.js';
 import { loadLook, makeSky, SkyLight, Finish, U } from './look.js';
 
 const $ = i => document.getElementById(i), clamp = (v, a, b) => v < a ? a : v > b ? b : v, touch = matchMedia('(pointer:coarse)').matches, mobile = touch || Math.min(innerWidth, innerHeight) < 500, calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('taketa.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('taketa.' + k, JSON.stringify(v)); } catch { } } };
 // name, note, x, z (shared frame), preferred heading (x east, z south)
 const STARTS = [
+  ['竹田駅から南部小学校へ', '道案内つき、国道57号で約3.6km', -462, 28, -.57, .82, 6, COURSE],
   ['玉来から荻へ', '県道135号で、荻まで約9km', -2140, 2310, 0, 1, 4],
   ['玉来の大型店通り', 'ベスト電器・しまむら・ホームワイド', -1655, 1600, -1, .4, 2],
   ['国道57号の店めぐり', 'シグナルからコスモスまで約3km', -3372, 2117, 1, -.16, 2],
@@ -43,7 +45,7 @@ async function init(saved) {
   car = new Car(); setTime(S.time); const w = await build(area = AREAS[saved.area] ? saved.area : 'town', (t, p) => { $('msg').textContent = t; $('bar').style.width = p + '%'; $('pct').textContent = p + '%'; }, Promise.race([fonts, new Promise(r => setTimeout(r, 2500))])); await w.Q.drain(); scene.add(w.group); use(w); open(); $('bar').style.width = $('pct').textContent = '100%'; ui(); resize(); addEventListener('resize', resize);
   const a = AREAS[area]; if (saved.x !== undefined) car.place(saved.x - a.x, saved.z - a.z, saved.y, saved.th); else car.spawn(roads.nearest(-262 - a.x, -10 - a.z), .7, .7);
   terrain.update(car.x, car.z, 999); terrain.update(car.x, car.z, 999); $('load').hidden = true; $('start').hidden = false; if (saved.x !== undefined) begin(); pace.urgent = false; renderer.setAnimationLoop(frame);
-  window.__game = { car, camera, renderer, scene, S, setTime, go, begin, draw, finish, setFine, STARTS, travel, border, step: d => { for (let t = 0; t < d; t += 1 / 120) car.step(1 / 120, inp); }, inp, frame, model, get roads() { return roads; }, get terrain() { return terrain; }, get town() { return town; }, get area() { return area; }, get busy() { return busy; }, get near() { return near; }, get coming() { return coming; }, get crossed() { return crossed; }, get cur() { return cur; }, pace, gap, beside, stats };
+  window.__game = { guide, car, camera, renderer, scene, S, setTime, go, begin, draw, finish, setFine, STARTS, travel, border, step: d => { for (let t = 0; t < d; t += 1 / 120) car.step(1 / 120, inp); }, inp, frame, model, get roads() { return roads; }, get terrain() { return terrain; }, get town() { return town; }, get area() { return area; }, get busy() { return busy; }, get near() { return near; }, get coming() { return coming; }, get crossed() { return crossed; }, get cur() { return cur; }, pace, gap, beside, stats };
 }
 
 // ---- the ground is cut into 4 km squares. The one the car is in and its nearest neighbour are both shown; each point is drawn by exactly one of them,
@@ -134,8 +136,14 @@ const VIEWS = ['運転席', 'ボンネット', '後ろから', '上空'];
 function nextView() { S.view = (S.view + 1) % 4; store.set('view', S.view); $('b-view').querySelector('b').textContent = VIEWS[S.view]; camInit = true; }
 function nextTime() { const k = Object.keys(TIMES); setTime(k[(k.indexOf(S.time) + 1) % k.length]); }
 function rescue() { const n = roads.nearest(car.x, car.z, 400); if (n) { car.spawn(n, Math.cos(car.th), Math.sin(car.th)); camInit = true; note('道路に戻しました'); } }
-const go = i => { const [, , x, z, hx, hz, c = 7] = STARTS[i]; return travel(x, z, hx, hz, false, r => r.c <= c && r.k === 0); };
+const go = i => { const [, , x, z, hx, hz, c = 7, w] = STARTS[i]; guide.set(w); return travel(x, z, hx, hz, false, r => r.c <= c && r.k === 0); };
 function begin() { started = true; $('start').hidden = true; $('hud').hidden = false; document.body.classList.toggle('touch', touch); audio(); camInit = true; $('gl').focus(); if (!touch) note('↑ アクセル　↓ ブレーキ・バック　← → ハンドル　C 視点', 7000); }
+// route guidance along a prepared course
+const guide = { c: null, i: 0, set(c) { this.c = c || null; this.i = 0; $('guide').hidden = !c; },
+  tick() { const c = this.c; if (!c) return; const P = c.p, x = car.x + AREAS[area].x, z = car.z + AREAS[area].z, D = i => Math.hypot(P[i][0] - x, P[i][1] - z), best = (a, b) => { let k = a; for (let i = a; i < b; i++) if (D(i) < D(k)) k = i; return k; };
+    let k = best(Math.max(0, this.i - 6), Math.min(P.length, this.i + 30)); if (D(k) > 45) k = best(0, P.length); this.i = k; const s = P[k][2], left = P[P.length - 1][2] - s, far = D(k); if (far > 400) { note('コースから離れたので道案内を終わります', 4000); return this.set(null); } if (left < 22 && far < 25) { note(c.goal + 'に着きました', 6000); return this.set(null); }
+    const t = c.turns.find(q => q[0] > s + 4), m = t ? t[0] - s : left, R = m < 100 ? Math.max(10, Math.round(m / 10) * 10) + 'm' : m < 1000 ? Math.round(m / 50) * 50 + 'm' : (m / 1000).toFixed(1) + 'km'; $('gturn').textContent = far > 60 ? 'コースから外れています' : t ? `${R}先を${t[1]}` : `${R}先が${c.goal}`; $('gleft').textContent = `${far > 60 ? '地図の青い線へ' : t?.[2] ? t[2] + 'へ' : c.goal + 'まで'}　残り ${(left / 1000).toFixed(1)}km`; },
+  line(g, f, w) { if (!this.c) return; g.save(); g.lineCap = g.lineJoin = 'round'; g.setLineDash([]); for (const [c, k] of [['#ffffff', 1.6], ['#1763e6', 1]]) { g.strokeStyle = c; g.lineWidth = w * k; g.beginPath(); for (const p of this.c.p) g.lineTo(...f(p)); g.stroke(); } g.restore(); } };
 let nt; function note(t, ms = 2200) { const e = $('note'); e.textContent = t; e.classList.add('on'); clearTimeout(nt); nt = setTimeout(() => e.classList.remove('on'), ms); }
 
 function ui() {
@@ -145,7 +153,7 @@ function ui() {
   const ped = (id, k) => { const e = $(id), f = v => ev => { ev.preventDefault(); tc[k] = v; e.classList.toggle('on', !!v); }; e.addEventListener('pointerdown', ev => { e.setPointerCapture(ev.pointerId); f(1)(ev); }); for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) e.addEventListener(n, f(0)); }; ped('gas', 'gas'); ped('brk', 'brake');
   const w = $('wheel'), knob = $('knob'); let x0 = 0; const mv = e => { const m = w.clientWidth * .36, d = clamp((e.clientX - x0) / m, -1, 1); tc.steer = Math.sign(d) * Math.abs(d) ** 1.4; knob.style.transform = `translateX(${d * m}px) rotate(${d * 80}deg)`; }; w.addEventListener('pointerdown', e => { e.preventDefault(); w.setPointerCapture(e.pointerId); const r = w.getBoundingClientRect(); x0 = clamp(e.clientX, r.left + r.width * .3, r.right - r.width * .3); tc.on = true; mv(e); }); w.addEventListener('pointermove', e => tc.on && mv(e)); for (const n of ['pointerup', 'pointercancel']) w.addEventListener(n, () => { tc.on = false; tc.steer = 0; knob.style.transform = ''; });
   const g = $('gl'); let px, py; g.addEventListener('pointerdown', e => { look.d = true; px = e.clientX; py = e.clientY; }); addEventListener('pointermove', e => { if (!look.d) return; look.x = clamp(look.x + (e.clientX - px) * .005, -3, 3); look.y = clamp(look.y + (e.clientY - py) * .004, -.6, .8); px = e.clientX; py = e.clientY; look.t = elapsed; }); addEventListener('pointerup', () => { look.d = false; look.t = elapsed; });
-  $('big').onclick = e => { const r = $('big').getBoundingClientRect(), a = AREAS[area], u = (e.clientX - r.left) / r.width, v = (e.clientY - r.top) / r.height, x = mapMode === 'near' ? u * 4096 - HALF + a.x : OV.x + u * OV.w, z = mapMode === 'near' ? v * 4096 - HALF + a.z : OV.z + v * OV.h; if (!areaAt(x, z, '', 0)) return note('そこはまだ作っていません'); toggleMap(); travel(x, z, Math.cos(car.th), Math.sin(car.th), false, q => q.c < 9 && q.k === 0); };
+  $('big').onclick = e => { const r = $('big').getBoundingClientRect(), a = AREAS[area], u = (e.clientX - r.left) / r.width, v = (e.clientY - r.top) / r.height, x = mapMode === 'near' ? u * 4096 - HALF + a.x : OV.x + u * OV.w, z = mapMode === 'near' ? v * 4096 - HALF + a.z : OV.z + v * OV.h; if (!areaAt(x, z, '', 0)) return note('そこはまだ作っていません'); toggleMap(); guide.i = 0; travel(x, z, Math.cos(car.th), Math.sin(car.th), false, q => q.c < 9 && q.k === 0); };
   $('t-near').onclick = () => showMap('near'); $('t-all').onclick = () => showMap('all');
 }
 
@@ -159,7 +167,7 @@ async function drawMap(D, roads, tick) {
   } return c;
 }
 function mini() {
-  const c = $('mini'), s = c.width, g = c.getContext('2d'), k = s / 260; g.save(); g.clearRect(0, 0, s, s); g.beginPath(); g.roundRect(0, 0, s, s, s * .09); g.clip(); g.fillStyle = '#c9ccbf'; g.fillRect(0, 0, s, s); g.translate(s / 2, s * .62); g.rotate(-car.th - Math.PI / 2); g.scale(k * 1, k * 1); for (const w of others().reverse()) { const a = AREAS[area], b = AREAS[w.id]; g.drawImage(w.map, (b.x - a.x - car.x) / 2 - 1024, (b.z - a.z - car.z) / 2 - 1024); } g.restore(); g.save(); g.translate(s / 2, s * .62); arrow(g, s * .055); g.restore();
+  const c = $('mini'), s = c.width, g = c.getContext('2d'), k = s / 260; g.save(); g.clearRect(0, 0, s, s); g.beginPath(); g.roundRect(0, 0, s, s, s * .09); g.clip(); g.fillStyle = '#c9ccbf'; g.fillRect(0, 0, s, s); g.translate(s / 2, s * .62); g.rotate(-car.th - Math.PI / 2); g.scale(k * 1, k * 1); for (const w of others().reverse()) { const a = AREAS[area], b = AREAS[w.id]; g.drawImage(w.map, (b.x - a.x - car.x) / 2 - 1024, (b.z - a.z - car.z) / 2 - 1024); } guide.line(g, p => [(p[0] - AREAS[area].x - car.x) / 2, (p[1] - AREAS[area].z - car.z) / 2], 4.5); g.restore(); g.save(); g.translate(s / 2, s * .62); arrow(g, s * .055); g.restore();
   const a = -car.th - Math.PI / 2; g.save(); g.translate(s / 2 + Math.sin(a) * s * .41, s / 2 - Math.cos(a) * s * .41); g.fillStyle = '#17479e'; g.beginPath(); g.arc(0, 0, s * .055, 0, 7); g.fill(); g.fillStyle = '#fff'; g.font = `700 ${s * .07}px "Zen Maru Gothic",sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('北', 0, s * .004); g.restore();
 }
 const arrow = (g, r) => { g.fillStyle = '#c8321e'; g.strokeStyle = '#fff'; g.lineWidth = r * .28; g.beginPath(); g.moveTo(0, -r * 1.25); g.lineTo(r, r); g.lineTo(0, r * .5); g.lineTo(-r, r); g.closePath(); g.stroke(); g.fill(); };
@@ -172,14 +180,14 @@ async function showMap(mode) {
   c.width = all ? 2300 : 1500; c.height = all ? 1466 : 1500; g.drawImage(all ? overview : mapImg, 0, 0, c.width, c.height);
   const q = c.width / (all ? OV.w : 4096), X0 = all ? OV.x : a.x - HALF, Z0 = all ? OV.z : a.z - HALF, fs = clamp(13 * c.width / (c.clientWidth || 800), 22, 74), used = []; g.font = `700 ${fs}px "Zen Maru Gothic",sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
   for (const [n, x, z] of all ? OVP : D.props.places.map(p => [p[0], p[1] + a.x, p[2] + a.z])) { const X = (x - X0) * q, Y = (z - Z0) * q, w = g.measureText(n).width; if (['但馬屋老舗', '竹田市立歴史資料館', '竹田警察署', '竹田市立図書館', '竹田郵便局', '旧竹田荘'].includes(n)) continue; const L = clamp(X, w / 2 + 14, c.width - w / 2 - 14); if (used.some(u => Math.abs(u[0] - L) < (u[2] + w) / 2 + 20 && Math.abs(u[1] - Y) < fs * 1.5)) continue; used.push([L, Y, w]); g.fillStyle = '#17479e'; g.beginPath(); g.roundRect(L - w / 2 - 9, Y - fs * .7, w + 18, fs * 1.4, 8); g.fill(); g.fillStyle = '#fff'; g.fillText(n, L, Y + 1); }
-  g.save(); g.translate((car.x + a.x - X0) * q, (car.z + a.z - Z0) * q); g.rotate(car.th + Math.PI / 2); arrow(g, fs * .85); g.restore();
+  guide.line(g, p => [(p[0] - X0) * q, (p[1] - Z0) * q], fs * .32); g.save(); g.translate((car.x + a.x - X0) * q, (car.z + a.z - Z0) * q); g.rotate(car.th + Math.PI / 2); arrow(g, fs * .85); g.restore();
 }
 
 // ---- HUD
 let lastRoad; function hud() {
   $('kmh').textContent = Math.round(Math.abs(car.u) * 3.6); $('gear').textContent = car.rev ? 'R' : 'D'; $('gear').classList.toggle('r', car.rev); const g = Math.tan(car.gp) * 100; $('grade').textContent = Math.abs(g) < 1.5 ? '平坦' : (g > 0 ? '上り ' : '下り ') + Math.abs(g).toFixed(0) + '%'; $('alt').textContent = '標高 ' + Math.round(car.y) + 'm'; $('odo').textContent = (car.odo / 1000).toFixed(1) + 'km';
   const r = car.on?.r, id = r ? r.n + r.r + r.c + r.k + r.w : 'x'; if (id !== lastRoad) { lastRoad = id; const nat = r && r.c === 2 && r.r, pre = r && (r.c === 3 || r.c === 4) && r.r; $('shield').innerHTML = nat ? `<svg viewBox="0 0 60 54"><path d="M8 3h44c5 0 7 5 5 9L36 48c-3 5-9 5-12 0L3 12C1 8 3 3 8 3z" fill="#1d55b5" stroke="#fff" stroke-width="3"/><text x="30" y="15" font-size="9">国道</text><text x="30" y="31" font-size="${r.r.length > 2 ? 16 : 19}">${+r.r || ''}</text></svg>` : pre ? `<svg viewBox="0 0 60 54"><path d="M17 3h26l14 24-14 24H17L3 27z" fill="#1d55b5" stroke="#fff" stroke-width="3"/><text x="30" y="17" font-size="9">県道</text><text x="30" y="35" font-size="17">${+r.r || ''}</text><text x="30" y="46" font-size="8">大分</text></svg>` : ''; $('shield').hidden = !(nat || pre); $('road').textContent = !r ? (town.paved?.(car.x, car.z) ? '駐車場' : '道路の外') : r.n || (r.c === 10 ? 'JR豊肥本線' : r.c === 9 ? '農道・林道' : r.c === 8 ? '構内・取付道路' : r.c < 7 ? '市道など' : '生活道路'); $('sub').textContent = !r ? 'R で道路に戻る' : (r.k === 2 ? 'トンネル　' : r.k === 1 ? '橋　' : '') + '幅 ' + r.w.toFixed(1) + 'm'; }
-  mini(); if (S.view === 0) { model.gauge(car); if (!model.nav.map) { const t = model.nav.map = new THREE.CanvasTexture($('mini')); t.colorSpace = THREE.SRGBColorSpace; t.repeat.set(.94, .55); t.offset.set(.03, .22); model.nav.needsUpdate = true; } model.nav.map.needsUpdate = true; }
+  guide.tick(); mini(); if (S.view === 0) { model.gauge(car); if (!model.nav.map) { const t = model.nav.map = new THREE.CanvasTexture($('mini')); t.colorSpace = THREE.SRGBColorSpace; t.repeat.set(.94, .55); t.offset.set(.03, .22); model.nav.needsUpdate = true; } model.nav.map.needsUpdate = true; }
 }
 
 // ---- sound

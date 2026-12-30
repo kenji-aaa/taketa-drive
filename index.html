@@ -35,6 +35,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}:focus-visible{outline
 #meter div{display:flex;align-items:baseline;justify-content:flex-end;gap:8px}#kmh{font-size:84px;font-weight:900;line-height:.9;font-variant-numeric:tabular-nums}#gear{font-weight:900;font-size:22px;background:#fff;color:var(--ink);border-radius:8px;padding:0 9px;text-shadow:none;align-self:center}#gear.r{background:var(--red);color:#fff}
 #meter p{margin:6px 0 0;font-size:15px;font-weight:700;display:flex;gap:14px;justify-content:flex-end}
 #note{left:50%;top:calc(104px + var(--t));transform:translateX(-50%);background:#fffffff2;color:var(--ink);padding:9px 18px;border-radius:12px;font-weight:700;opacity:0;transition:opacity .25s;max-width:calc(100vw - 32px);text-align:center}#note.on{opacity:1}
+#guide{left:calc(16px + var(--l));top:calc(108px + var(--t));padding:9px 18px;display:grid;font-size:14px}#guide[hidden]{display:none}#guide b{font-size:21px;line-height:1.3}.touch #guide{left:calc(146px + var(--l));top:calc(98px + var(--t));max-width:210px;padding:7px 13px;font-size:13px}.touch #guide b{font-size:17px}.touch #note{top:calc(176px + var(--t))}
 .tp{display:none}
 .touch .tp{display:grid;pointer-events:auto;touch-action:none;place-items:center;background:#0f245266;box-shadow:inset 0 0 0 2px #ffffffa6;border-radius:22px;font-weight:700}
 #wheel{left:calc(14px + var(--l));bottom:calc(16px + var(--b));width:min(44vw,240px);height:112px}#knob{width:78px;height:78px;border:9px solid #fff;border-radius:50%;position:relative}#knob::before{content:"";position:absolute;left:0;right:0;top:50%;height:9px;margin-top:-4px;background:#fff}
@@ -46,7 +47,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}:focus-visible{outline
 #big{width:100%;aspect-ratio:1;border-radius:14px;box-shadow:0 0 0 3px #fff;cursor:crosshair;display:block}#map.all section{width:min(calc((100vh - 170px)*1.569),96vw,1400px)}#map.all #big{aspect-ratio:2300/1466}#map p{margin:0;font-size:15px}#tabs{display:flex;gap:6px}#tabs button{background:#ffffff2e;border-radius:12px;min-height:44px;padding:0 16px;font-weight:700}#tabs button[aria-pressed=true]{background:var(--blue);box-shadow:inset 0 0 0 2px #fff}
 #swap{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);padding:22px 30px;display:grid;gap:12px;justify-items:center;font-size:24px}#swbar{height:100%;width:0;background:#fff;border-radius:9px}
 #close{flex:none;white-space:nowrap;background:#fff;color:var(--blue);border-radius:12px;min-height:44px;padding:0 20px;font-weight:700}
-@media(max-width:700px){#plate{padding:10px 16px 10px 12px;max-width:calc(100vw - 32px)}#road{font-size:17px}#shield{width:44px}#btns{top:auto;bottom:calc(236px + var(--b));right:calc(14px + var(--r));flex-direction:column;max-width:none;top:calc(98px + var(--t));bottom:auto}#note{top:calc(230px + var(--t));font-size:14px}#start{align-items:end}#panel{padding:20px 20px 16px}#list button{min-height:48px;padding-block:6px}#list b{font-size:18px}}
+@media(max-width:700px){#plate{padding:10px 16px 10px 12px;max-width:calc(100vw - 32px)}#road{font-size:17px}#shield{width:44px}#btns{top:auto;bottom:calc(236px + var(--b));right:calc(14px + var(--r));flex-direction:column;max-width:none;top:calc(98px + var(--t));bottom:auto}#note,.touch #note{top:calc(300px + var(--t));font-size:14px}.touch #guide{left:calc(16px + var(--l));top:calc(228px + var(--t));max-width:calc(100vw - 130px)}#start{align-items:end}#panel{padding:20px 20px 16px}#list button{min-height:48px;padding-block:6px}#list b{font-size:18px}}
 @media(max-height:520px){#plate{padding:8px 16px 8px 12px}#start{align-items:start}.touch #meter{bottom:calc(16px + var(--b));right:calc(216px + var(--r))}#kmh{font-size:52px!important}#list{grid-template-columns:1fr 1fr;column-gap:16px}#panel{width:min(640px,100%)}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -61,6 +62,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}:focus-visible{outline
 <div id="btns"><button id="b-view">視点<b></b></button><button id="b-time">時刻<b></b></button><button id="b-map">地図<b>開く</b></button><button id="b-snd">音<b></b></button><button id="b-back">道路に<b>戻す</b></button></div>
 <canvas id="mini" width="420" height="420" aria-label="周辺地図。押すと全体地図"></canvas>
 <div id="meter"><div><span id="gear">D</span><span id="kmh">0</span><span>km/h</span></div><p><span id="grade"></span><span id="alt"></span><span id="odo"></span></p></div>
+<div id="guide" class="sign" hidden><b id="gturn"></b><span id="gleft"></span></div>
 <div id="note" role="status"></div>
 <div id="wheel" class="tp" aria-label="ハンドル"><div id="knob"></div></div><div id="brk" class="tp">ブレーキ</div><div id="gas" class="tp">アクセル</div>
 </div>
