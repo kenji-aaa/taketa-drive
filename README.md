@@ -31,6 +31,7 @@ python -m http.server 8000
 - 道路・鉄道（竹田の中心部）: © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)（ODbL）
 - 玉来〜荻の道路・鉄道、全域の標高・写真・建物・道路縁: 出典 国土地理院ウェブサイト（https://maps.gsi.go.jp/development/ichiran.html ）。地理院タイルを加工して作成したもので、国土地理院が作成したものではありません
 - 路面・壁・空・植物の素材: [Poly Haven](https://polyhaven.com/)（CC0）
+- 駅・国道57号・大鳥居・警察署・消防署・郵便局・花水月などの外観: [Wikimedia Commons](https://commons.wikimedia.org/wiki/Category:Taketa,_Oita) の写真（そらみみ CC BY-SA 4.0、Yasu CC BY-SA 3.0、inunami CC BY 2.0）を見て作った近似です。写真そのものは入っていません
 
 建物の高さと外観、店の看板の色と形、樹木、電柱の位置は推定です。
 

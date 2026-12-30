@@ -88,8 +88,8 @@ export class Roads {
         const len = r.s[i + 1] - r.s[i];
         for (const [bit, sg] of [[1, -1], [2, 1]]) if (r.f[i] & bit && r.f[i + 1] & bit && len > .5) {
           const u = sg * (h + .12), n = [a[3] * -sg, 0, a[4] * -sg], strip = (y0, y1, c, uu = u) => { S.quad(P(a, uu, y0), P(b, uu, y0), P(b, uu, y1), P(a, uu, y1), n, c); S.quad(P(b, uu + sg * .06, y0), P(a, uu + sg * .06, y0), P(a, uu + sg * .06, y1), P(b, uu + sg * .06, y1), n.map(v => -v), c); };
-          if (r.k === 1) { strip(-.3, .32, conc); strip(.92, 1.02, steel); strip(.6, .66, steel); } else strip(.42, .77, steel);
-          const m = Math.max(1, Math.round(len / 3)); for (let q = 0; q < m; q++) { const t = q / m, e = a.map((v, w) => v + (b[w] - v) * t); S.box(e[0] + e[3] * (u + sg * .1), e[1] - .5, e[1] + (r.k === 1 ? 1 : .7), e[2] + e[4] * (u + sg * .1), .05, .05, 0, post); }
+          if (r.k === 1) { strip(-.3, .32, conc); const rl = r.pk ? [.5, .1, .16] : steel; strip(.92, 1.02, rl); strip(.6, r.pk ? .72 : .66, rl); if (r.pk) strip(.36, .46, rl); } else strip(.42, .77, steel);
+          const m = Math.max(1, Math.round(len / 3)); for (let q = 0; q < m; q++) { const t = q / m, e = a.map((v, w) => v + (b[w] - v) * t); S.box(e[0] + e[3] * (u + sg * .1), e[1] - .5, e[1] + (r.k === 1 ? 1 : .7), e[2] + e[4] * (u + sg * .1), r.pk ? .09 : .05, r.pk ? .09 : .05, 0, r.pk ? [.5, .1, .16] : post); }
         }
       }
       if (r.k === 2) this.tunnel(r, tun, ends);

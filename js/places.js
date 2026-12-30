@@ -6,14 +6,15 @@ import { canvas } from './town.js';
 import { once } from './stream.js';
 import { enrich, solidMat, LAY } from './look.js';
 import { facade } from './shops.js';
+import { landmark } from './land.js';
 const V = (p, y) => [p[0], y, p[1]];
 
 export function localPlaces(J, area) {
   const o = p => [p[0] - area.x, p[1] - area.z, ...p.slice(2)], inn = p => Math.abs(p[0] - area.x) < 2044 && Math.abs(p[1] - area.z) < 2044;
-  return { places: (J.places || []).filter(p => inn(p.a)).map(p => ({ ...p, a: o(p.a), b: o(p.b) })), holy: (J.holy || []).filter(h => inn(h.c)).map(h => ({ ...h, c: o(h.c), clear: h.clear && o(h.clear), torii: h.torii && o(h.torii) })),
+  return { places: (J.places || []).filter(p => inn(p.a)).map(p => ({ ...p, a: o(p.a), b: o(p.b), clear: p.clear && p.clear.map(o) })), holy: (J.holy || []).filter(h => inn(h.c)).map(h => ({ ...h, c: o(h.c), clear: h.clear && o(h.clear), torii: h.torii && o(h.torii) })),
     yard: (J.yard || []).filter(y => inn(y.poly[0])).map(y => ({ ...y, poly: y.poly.map(o) })), pump: (J.pump || []).filter(p => inn(p.c)).map(p => ({ ...p, c: o(p.c) })), names: (J.names || []).map(n => [n[0], n[1] - area.x, n[2] - area.z]).filter(n => Math.abs(n[1]) < 2044 && Math.abs(n[2]) < 2044) };
 }
-export const placeNames = P => [...P.places.map(p => [p.text, (p.a[0] + p.b[0]) / 2, (p.a[1] + p.b[1]) / 2]), ...P.holy.filter(h => h.name).map(h => [h.name, ...h.c]), ...P.yard.map(y => [y.name, ...y.poly[0]]), ...P.pump.map(p => [p.name, ...p.c]), ...P.names];
+export const placeNames = P => [...P.places.filter(p => p.text).map(p => [p.text, (p.a[0] + p.b[0]) / 2, (p.a[1] + p.b[1]) / 2]), ...P.holy.filter(h => h.name).map(h => [h.name, ...h.c]), ...P.yard.map(y => [y.name, ...y.poly[0]]), ...P.pump.map(p => [p.name, ...p.c]), ...P.names];
 
 export async function buildPlaces(P, scene, terrain, town, mobile, tick) {
   let w_; const S = new Geo(), W = new Geo(), K = new Geo(), H = (x, z) => terrain.height(x, z);
@@ -27,6 +28,8 @@ export async function buildPlaces(P, scene, terrain, town, mobile, tick) {
   for (const [i, s] of P.places.entries()) {
     const mx = (s.a[0] + s.b[0]) / 2, mz = (s.a[1] + s.b[1]) / 2; if (!town.mine(mx, mz)) continue; if (w_ = tick()) await w_;
     const L = Math.hypot(s.b[0] - s.a[0], s.b[1] - s.a[1]), at = t => [s.a[0] + (s.b[0] - s.a[0]) * t, s.a[1] + (s.b[1] - s.a[1]) * t], bg = col(s.bg);
+    if (s.kind === 'm') { await landmark(s, { S, W, K, sign, H, town, texs, plate, tick, scene }); continue; }
+    if (s.kind === 'h') { await hospital(s, S, sign, H); continue; }
     if (s.kind === 'o') { // public building: name plate high on the wall and a glazed porch
       const h = Math.min(1.5, Math.max(.9, L * .07)), w = Math.min(L * .86, h * .98 * s.text.length + h * (s.cross ? 1.6 : .6)), t = w / L / 2, y = s.top - h - .35; const q = await sign(s, at(.5 - t), at(.5 + t), y, h, (l, hh) => plate(s, l, hh)); const { n, u, o } = q;
       const pw = Math.min(6.5, L * .45), py = foot(s, mx, mz, L), c = at(.5), e = m => [c[0] + u[0] * m, c[1] + u[1] * m]; await sign(s, e(-pw / 2 + .4), e(pw / 2 - .4), py, 2.75, (l, hh) => doors(l, hh));
@@ -50,6 +53,36 @@ const texs = cs => cs.map(c => { const t = new THREE.CanvasTexture(c); t.colorSp
 function plate(s, L, h) { const k = Math.min(110, 1400 / L), w = Math.round(L * k), H = Math.round(h * k), d = (q, bg) => { q.fillStyle = bg; q.fillRect(0, 0, w, H); let x0 = 0; if (s.cross) { q.fillStyle = s.cross; const c = H * .5, a = H * .34, b = H * .12; q.fillRect(c - a + H * .1, c - b, a * 2, b * 2); q.fillRect(c - b + H * .1, c - a, b * 2, a * 2); x0 = H; } q.fillStyle = s.fg; q.textAlign = 'center'; q.textBaseline = 'middle'; let f = H * .74; const F = () => q.font = `700 ${f}px "Zen Maru Gothic","Hiragino Maru Gothic ProN",sans-serif`; F(); const tw = q.measureText(s.text).width; if (tw > (w - x0) * .94) { f *= (w - x0) * .94 / tw; F(); } q.fillText(s.text, x0 + (w - x0) / 2, H * .53); };
   return texs([canvas(w, H, g => d(g, s.bg)), canvas(w, H, g => { d(g, s.bg); g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(0, 0, w, H); }), canvas(4, 4, g => { g.fillStyle = '#000'; g.fillRect(0, 0, 4, 4); })]); }
 function doors(L, h) { const k = 48, w = Math.round(L * k), H = Math.round(h * k), d = (q, f, bar) => { q.fillStyle = bar; q.fillRect(0, 0, w, H); q.fillStyle = f; const n = Math.max(2, Math.round(L / 1.1)); for (let i = 0; i < n; i++) q.fillRect(w * i / n + 3, 5, w / n - 6, H - 9); }; return texs([canvas(w, H, g => d(g, '#5a6b73', '#b9bdbd')), canvas(w, H, g => d(g, '#ffeccb', '#000')), canvas(w, H, g => d(g, '#fff', '#000'))]); }
+
+async function hospital(s, S, sign, H) { // five-storey ward blocks; storeys, bays, colours and sign place follow the hospital's own published picture, sizes are estimates
+  const L = Math.hypot(s.b[0] - s.a[0], s.b[1] - s.a[1]), u = [(s.b[0] - s.a[0]) / L, (s.b[1] - s.a[1]) / L], n = [-u[1], u[0]], P = (a, t) => [s.a[0] + u[0] * a + n[0] * t, s.a[1] + u[1] * a + n[1] * t], an = Math.atan2(u[1], u[0]), fh = (s.top - s.base) / s.fl, wh = col(0xe9e8e2), gr = col(0x9a9288), ht = s.top - s.base;
+  const box = (a0, a1, t0, t1, y0, y1, c) => { const p = P((a0 + a1) / 2, (t0 + t1) / 2); S.box(p[0], y0, y1, p[1], Math.abs(a1 - a0) / 2, Math.abs(t1 - t0) / 2, an, c); };
+  for (const [a0, t0, a1, t1, st, m] of s.faces) {
+    const l = Math.hypot(a1 - a0, t1 - t0); await sign(s, P(a0, t0), P(a1, t1), s.base, ht, (w, h) => wards(st, m, s.fl, w, h));
+    if (st !== 'balcony' && st !== 'piloti') continue; const dp = st === 'balcony' ? 1.15 : .7;
+    for (let f = 1; f <= s.fl; f++) { const y = s.base + f * fh; box(a0, a1, t0, t0 + dp, y - .28, y + (f < s.fl ? .12 : .3), wh); if (f < s.fl && !(st === 'piloti' && f === s.fl - 1)) box(a0, a1, t0 + dp - .05, t0 + dp, y + .95, y + 1.02, gr); }
+    for (let i = 0; i <= m; i++) { const x = a0 + .25 + (l - .5) * i / m, y0 = Math.min(H(...P(x, t0 + dp)), s.base) - .3; box(x - .25, x + .25, t0 + .1, t0 + dp - .08, y0, st === 'piloti' ? s.top - fh : s.top, wh); }
+  }
+  for (const [a0, a1, t0, t1, h, c] of s.roof) box(a0, a1, t0, t1, s.top - .5, s.top + h, col(c));
+  for (const [a, t, r, y, h] of s.tank) { const c = P(a, t), k = col(0xb9bec0), N = 14, q = (i, R) => [c[0] + Math.cos(i / N * 6.2832) * R, c[1] + Math.sin(i / N * 6.2832) * R], y0 = s.top + y, y1 = y0 + h; for (let i = 0; i < N; i++) { const p = q(i, r), e = q(i + 1, r), m = q(i + .5, 1); S.quad(V(p, y0), V(e, y0), V(e, y1), V(p, y1), [m[0] - c[0], 0, m[1] - c[1]], k); S.quad(V(p, y1), V(e, y1), V(c, y1 + .5), V(c, y1 + .5), [0, 1, 0], k); } }
+  const [a0, a1, t] = s.name; await sign(s, P(a0, t + .62), P(a1, t + .62), s.top - .62, 1.35, (w, h) => plate(s, w, h));
+}
+function wards(st, m, fl, L, h) { // wall texture: colour, lit rooms at night, glass mask
+  const k = Math.min(40, 1300 / L), w = Math.round(L * k), HH = Math.round(h * k), F = HH / fl, gls = [], c = canvas(w, HH, g => {
+    const r = (x, y, a, b, f) => { g.fillStyle = f; g.fillRect(x, y, a, b); }, win = (x, y, a, b) => { r(x - 2, y - 2, a + 4, b + 4, '#c9cbc8'); r(x, y, a, b, '#39444a'); r(x + a / 2 - 1, y, 2, b, '#aeb3b3'); gls.push([x, y, a, b]); }, white = '#ecebe5', grey = '#8f877c';
+    r(0, 0, w, HH, st === 'grey' ? grey : white); const B = w / m;
+    for (let f = 0; f < fl; f++) { const y = f * F, last = f === fl - 1; // f = 0 is the top storey
+      if (st === 'grey') { if (!last && m > 1) win(w * .3, y + F * .3, w * .16, F * .3); continue; }
+      if (st === 'rows') { r(0, y + F - 3, w, 3, '#c4c2ba'); for (let i = 0; i < m; i++) if (!f) { if (i % 5 !== 4) win(B * i + B * .34, y + F * .4, B * .3, F * .3); } else win(B * i + B * .12, y + F * .22, B * .76, F * .6); continue; }
+      if (st === 'ribbon') { win(w * .06, y + F * .34, w * .5, F * .36); win(w * .68, y + F * .34, w * .24, F * .36); r(0, y + F - 2, w, 2, '#cfcec7'); continue; }
+      if (st === 'piloti' && last) { r(0, y, w, F, '#3c3d3d'); for (let i = 0; i < m; i++) if (i % 2) win(B * i + 8, y + F * .3, B - 16, F * .62); continue; }
+      if (st === 'balcony' && last) { r(0, y, w, F, '#a9a296'); for (let i = 0; i < m * 2; i++) win(w * (i + .25) / m / 2, y + F * .3, w / m / 4, F * .4); continue; }
+      if (st === 'piloti' && !f) { win(w * .05, y + F * .4, w * .03, F * .25); win(w * .16, y + F * .4, w * .03, F * .25); win(w * .24, y + F * .3, w * .72, F * .5); continue; }
+      for (let i = 0; i < m; i++) if (st === 'balcony' && i === 1) r(B * i, y, B, F, white); else { r(B * i, y, B, F, '#6d6961'); win(B * i + B * .08, y + F * .16, B * .84, F * .78); }
+    } });
+  const lit = canvas(w, HH, g => { g.fillStyle = '#000'; g.fillRect(0, 0, w, HH); gls.forEach(([x, y, a, b], i) => { if ((i * 7 + 3) % 5 < 3) { g.fillStyle = i % 4 ? '#e8ecdf' : '#ffe2b0'; g.fillRect(x, y, a, b); } }); }), mask = canvas(w, HH, g => { g.fillStyle = '#000'; g.fillRect(0, 0, w, HH); g.fillStyle = '#fff'; for (const q of gls) g.fillRect(...q); });
+  return texs([c, lit, mask]);
+}
 
 function pump(p, S, H, town) { // filling station canopy with two islands
   const l = Math.hypot(...p.n), n = [p.n[0] / l, p.n[1] / l], u = [-n[1], n[0]], q = (a, b) => [p.c[0] + u[0] * a + n[0] * b, p.c[1] + u[1] * a + n[1] * b], y = H(...p.c), an = Math.atan2(u[1], u[0]), c = col(p.color), wh = col(0xe9eae8), w = p.w / 2, d = p.d / 2;
